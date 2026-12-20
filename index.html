@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Super Over Stars – 3D Cricket</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="game"></div>
+
+<!-- In-game HUD -->
+<div id="hud" class="hidden">
+  <div id="scorebox">
+    <div id="score">0/0</div>
+    <div id="overs">Overs 0.0 / 2</div>
+    <div id="target"></div>
+    <div id="thisOver"></div>
+  </div>
+  <div id="topButtons">
+    <button id="btnRulesHud" title="Rules and info">📖 Rules</button>
+    <button id="btnPause" title="Pause">❚❚ Pause</button>
+  </div>
+  <div id="help"></div>
+  <div id="timingRing"></div>
+  <div id="bigMsg"></div>
+
+  <!-- Batting touch controls -->
+  <div id="batControls" class="controls hidden">
+    <div class="aimRow">
+      <button data-aim="-1" class="aimBtn">◀ Leg side</button>
+      <button data-aim="0" class="aimBtn active">▲ Straight</button>
+      <button data-aim="1" class="aimBtn">Off side ▶</button>
+    </div>
+    <div class="aimRow">
+      <button id="btnLoft" class="toggle">☁ Loft: OFF</button>
+      <button id="btnSwing" class="big">🏏 SWING</button>
+    </div>
+  </div>
+
+  <!-- Bowling controls -->
+  <div id="bowlControls" class="controls hidden">
+    <div class="row"><span class="lbl">Type</span>
+      <button data-type="fast" class="typeBtn active">⚡ Fast</button>
+      <button data-type="spin" class="typeBtn">🌀 Spin</button>
+    </div>
+    <div class="row"><span class="lbl">Line</span>
+      <button data-line="-1" class="lineBtn">Leg</button>
+      <button data-line="0" class="lineBtn active">Stumps</button>
+      <button data-line="1" class="lineBtn">Off</button>
+    </div>
+    <div class="row"><span class="lbl">Length</span>
+      <button data-len="yorker" class="lenBtn">Yorker</button>
+      <button data-len="good" class="lenBtn active">Good</button>
+      <button data-len="short" class="lenBtn">Short</button>
+    </div>
+    <div id="meterWrap"><div id="meterZone"></div><div id="meterNeedle"></div></div>
+    <button id="btnBowl" class="big">🎯 BOWL</button>
+  </div>
+</div>
+
+<!-- Main menu -->
+<div id="menu" class="panel">
+  <h1>🏏 Super Over Stars</h1>
+  <p class="sub">A friendly 3D cricket game for every age</p>
+
+  <div class="group"><div class="gl">Game mode</div>
+    <div class="opts" data-opt="mode">
+      <button data-v="bat" class="active">🏏 Bat &amp; Chase</button>
+      <button data-v="bowl">🎯 Bowl &amp; Defend</button>
+      <button data-v="practice">🎓 Practice Nets</button>
+    </div>
+  </div>
+  <div class="group"><div class="gl">Difficulty</div>
+    <div class="opts" data-opt="diff">
+      <button data-v="kids" class="active">🧒 Kids</button>
+      <button data-v="easy">🙂 Easy</button>
+      <button data-v="medium">😎 Medium</button>
+      <button data-v="hard">🔥 Pro</button>
+    </div>
+    <div id="diffInfo" class="info"></div>
+  </div>
+  <div class="group"><div class="gl">Overs</div>
+    <div class="opts" data-opt="overs">
+      <button data-v="1">1</button>
+      <button data-v="2" class="active">2</button>
+      <button data-v="5">5</button>
+      <button data-v="10">10</button>
+    </div>
+  </div>
+  <div class="group"><div class="gl">Wickets</div>
+    <div class="opts" data-opt="wkts">
+      <button data-v="2">2</button>
+      <button data-v="5" class="active">5</button>
+      <button data-v="10">10</button>
+    </div>
+  </div>
+  <div class="group"><div class="gl">Sound</div>
+    <div class="opts" data-opt="sound">
+      <button data-v="on" class="active">🔊 On</button>
+      <button data-v="off">🔇 Off</button>
+    </div>
+  </div>
+  <div class="menuBtns">
+    <button id="btnPlay" class="big">▶ PLAY</button>
+    <button id="btnOnline" class="big online">🌐 Play with friends</button>
+    <button id="btnRules">📖 Rules &amp; Cricket Info</button>
+  </div>
+  <p class="best" id="bestScore"></p>
+</div>
+
+<!-- Online rooms -->
+<div id="online" class="panel hidden">
+  <h2>🌐 Play with friends</h2>
+  <p class="sub">One player creates a room and shares the code. The friend joins with the code. You each bat one innings and bowl one innings: the higher score wins!</p>
+  <div class="group"><div class="gl">Your name</div>
+    <input id="onName" maxlength="14" placeholder="Your name" autocomplete="off">
+  </div>
+  <div class="onCols">
+    <div class="onCol">
+      <div class="gl">Start a game</div>
+      <button id="onCreate" class="big">➕ Create room</button>
+      <div id="onCodeBox" class="hidden">
+        <div class="codeLbl">Room code</div>
+        <div id="onCode">-----</div>
+        <button id="onCopy">📋 Copy invite</button>
+      </div>
+    </div>
+    <div class="onCol">
+      <div class="gl">Join a friend</div>
+      <input id="onJoinCode" maxlength="8" placeholder="ROOM CODE" autocomplete="off">
+      <button id="onJoin" class="big">🔗 Join room</button>
+    </div>
+  </div>
+  <p id="onStatus" class="info"></p>
+  <div class="menuBtns">
+    <button id="onStart" class="big hidden">▶ Start match</button>
+    <button id="onBack">⬅ Back</button>
+  </div>
+  <p class="src">The host's difficulty, overs and wickets from the main menu are used. Needs an internet connection. Players connect directly to each other.</p>
+</div>
+
+<!-- Pause -->
+<div id="pause" class="panel hidden">
+  <h2>Paused</h2>
+  <div class="menuBtns">
+    <button id="btnResume" class="big">▶ Resume</button>
+    <button id="btnQuit">🏠 Main menu</button>
+  </div>
+</div>
+
+<!-- Result -->
+<div id="result" class="panel hidden">
+  <h2 id="resTitle"></h2>
+  <p id="resText"></p>
+  <div id="resStats"></div>
+  <div class="menuBtns">
+    <button id="btnAgain" class="big">🔁 Play again</button>
+    <button id="btnMenu">🏠 Main menu</button>
+  </div>
+</div>
+
+<!-- Rules & info -->
+<div id="rules" class="panel wide hidden">
+  <h2>📖 Cricket Rules &amp; Info</h2>
+  <div class="tabs">
+    <button data-tab="how" class="active">How to play this game</button>
+    <button data-tab="basics">The basics</button>
+    <button data-tab="scoring">Scoring runs</button>
+    <button data-tab="out">Getting out</button>
+    <button data-tab="formats">Formats</button>
+    <button data-tab="facts">Fun facts</button>
+  </div>
+  <div class="tabBody" id="tab-how">
+    <h3>Batting</h3>
+    <ul>
+      <li><b>Swing:</b> press <kbd>Space</kbd>, click/tap the screen, or press the 🏏 SWING button when the ball reaches your bat.</li>
+      <li><b>Aim:</b> hold <kbd>←</kbd> for the leg side or <kbd>→</kbd> for the off side (or tap the aim buttons). Leave it for a straight drive.</li>
+      <li><b>Loft:</b> hold <kbd>↑</kbd> (or switch Loft ON) to hit the ball in the air. Lofted shots can go for <b>SIX</b> but can also be <b>caught</b>!</li>
+      <li><b>Timing is everything:</b> swing a little early and the ball goes leg side, a little late and it goes off side. Perfect timing = maximum power.</li>
+      <li>In <b>Kids</b> and <b>Easy</b> modes a shrinking ring shows when to swing. Swing when the ring turns green!</li>
+    </ul>
+    <h3>Bowling</h3>
+    <ul>
+      <li>Choose <b>Fast</b> or <b>Spin</b>, a <b>line</b> (Leg, Stumps, Off) and a <b>length</b> (Yorker, Good, Short). Keys: <kbd>1</kbd>/<kbd>2</kbd> type, <kbd>Q</kbd>/<kbd>W</kbd>/<kbd>E</kbd> line, <kbd>A</kbd>/<kbd>S</kbd>/<kbd>D</kbd> length.</li>
+      <li>Press <kbd>Space</kbd> or 🎯 BOWL to start the accuracy meter, then press again when the needle is in the green zone. The closer to the centre, the more accurate your ball.</li>
+      <li>Tip: a good-length ball on the stumps is the hardest to score from. Yorkers are great but tricky to land!</li>
+    </ul>
+    <h3>Modes</h3>
+    <ul>
+      <li><b>Bat &amp; Chase:</b> the computer has set a target. Score enough runs before you run out of overs or wickets.</li>
+      <li><b>Bowl &amp; Defend:</b> the computer is chasing your total. Stop it!</li>
+      <li><b>Practice Nets:</b> bat for as long as you like with no pressure.</li>
+    </ul>
+    <p>Press <kbd>P</kbd> or <kbd>Esc</kbd> to pause, <kbd>R</kbd> to open these rules.</p>
+  </div>
+  <div class="tabBody hidden" id="tab-basics">
+    <ul>
+      <li>Cricket is a bat-and-ball game between <b>two teams of 11 players</b>. One team bats and tries to score runs, the other bowls and fields and tries to get the batters out.</li>
+      <li>It is played on a large, usually oval, grass field. In the middle is the <b>pitch</b>, a strip <b>22 yards (20.12 m)</b> long with a set of <b>three stumps and two bails</b> (the <b>wicket</b>) at each end.</li>
+      <li>Two batters are on the field at once, one at each end. The bowler bowls the ball at the batter's wicket from the other end.</li>
+      <li>An <b>over</b> is <b>six legal balls</b> bowled by one bowler. After each over a different bowler bowls from the other end.</li>
+      <li>Bowlers must bowl with a straight arm (no throwing!). A ball that is too wide for the batter to reach is a <b>wide</b>, and an illegal delivery such as overstepping the crease is a <b>no-ball</b>. Both give the batting team 1 extra run and must be bowled again.</li>
+      <li>An <b>innings</b> ends when 10 batters are out (all out) or the overs run out. The team with more runs wins.</li>
+      <li>Two <b>umpires</b> make the decisions on the field.</li>
+    </ul>
+  </div>
+  <div class="tabBody hidden" id="tab-scoring">
+    <ul>
+      <li><b>Runs:</b> after hitting the ball, both batters run to the other end. Each time they swap ends safely, 1 run is scored.</li>
+      <li><b>Four (4):</b> the ball crosses the boundary rope after touching the ground.</li>
+      <li><b>Six (6):</b> the ball crosses the boundary without touching the ground. The biggest hit in cricket!</li>
+      <li><b>Extras:</b> runs not hit off the bat, such as wides, no-balls, byes and leg-byes.</li>
+      <li>A ball with no runs is called a <b>dot ball</b>. Six dot balls in an over is a <b>maiden over</b>.</li>
+      <li><b>Run rate</b> = runs scored ÷ overs bowled. <b>Required run rate</b> tells the chasing team how fast they must score.</li>
+    </ul>
+  </div>
+  <div class="tabBody hidden" id="tab-out">
+    <p>The most common ways a batter can be out (there are 10 in the Laws):</p>
+    <ul>
+      <li><b>Bowled:</b> the bowler hits the stumps and knocks off a bail. <i>(in this game)</i></li>
+      <li><b>Caught:</b> a fielder or the wicket-keeper catches the ball off the bat before it touches the ground. <i>(in this game)</i></li>
+      <li><b>LBW (Leg Before Wicket):</b> the ball hits the batter's leg or body when it would otherwise have hit the stumps.</li>
+      <li><b>Run out:</b> a fielder breaks the wicket while the batters are still running between the creases.</li>
+      <li><b>Stumped:</b> the batter steps out of the crease, misses the ball, and the keeper breaks the wicket.</li>
+      <li><b>Hit wicket:</b> the batter knocks over their own stumps with the bat or body.</li>
+      <li>Rarer ones: <b>obstructing the field</b>, <b>timed out</b> (taking too long to come in to bat) and <b>hit the ball twice</b>.</li>
+    </ul>
+  </div>
+  <div class="tabBody hidden" id="tab-formats">
+    <table>
+      <tr><th>Format</th><th>Overs</th><th>Length</th></tr>
+      <tr><td><b>Test cricket</b></td><td>Unlimited (2 innings each)</td><td>Up to 5 days. The oldest international format (since 1877).</td></tr>
+      <tr><td><b>One Day International (ODI)</b></td><td>50 per side</td><td>About 7–8 hours, one day. The first ODI was in 1971.</td></tr>
+      <tr><td><b>Twenty20 (T20)</b></td><td>20 per side</td><td>About 3 hours. Fast and exciting; international T20s started in 2005.</td></tr>
+      <tr><td><b>The Hundred</b></td><td>100 balls per side</td><td>A newer short format played in England.</td></tr>
+    </table>
+    <p>This game uses tiny 1–10 over matches, like a backyard version of T20. A <b>Super Over</b> (one over per side) is used to settle tied matches in short formats.</p>
+  </div>
+  <div class="tabBody hidden" id="tab-facts">
+    <ul>
+      <li>Cricket was first played in south-east England, with records going back to the 1500s.</li>
+      <li>The <b>International Cricket Council (ICC)</b> runs world cricket, and the <b>MCC</b> (Marylebone Cricket Club) looks after the Laws of Cricket.</li>
+      <li>It is one of the most-watched sports in the world, hugely popular in India, Pakistan, England, Australia, South Africa, New Zealand, Sri Lanka, Bangladesh, the West Indies and Afghanistan.</li>
+      <li>A cricket ball weighs about 156–163 g, and fast bowlers can bowl at more than 150 km/h (93 mph).</li>
+      <li>A score of 100 by one batter is a <b>century</b>; 50 is a <b>half-century</b>. Taking 5 wickets in an innings is a <b>five-wicket haul</b>.</li>
+      <li>Getting out for zero is called a <b>duck</b>. Out on the very first ball? That's a <b>golden duck</b>!</li>
+    </ul>
+    <p class="src">Information gathered from web sources including the
+      <a href="https://www.ecb.co.uk/play/how-to-play-cricket/beginners-guide" target="_blank" rel="noopener">ECB beginners' guide</a>,
+      <a href="https://www.icc-cricket.com/about/cricket/game-formats/the-three-formats" target="_blank" rel="noopener">ICC: the three formats</a>,
+      <a href="https://www.aljazeera.com/sports/longform/2024/5/5/how-is-cricket-played-a-simple-illustrated-guide" target="_blank" rel="noopener">Al Jazeera illustrated guide</a> and
+      <a href="https://www.redbull.com/int-en/how-to-play-cricket-beginner-guide" target="_blank" rel="noopener">Red Bull beginner guide</a>.</p>
+  </div>
+  <div class="menuBtns"><button id="btnCloseRules" class="big">✔ Got it</button></div>
+</div>
+
+<div id="loading">Loading stadium…</div>
+<script src="three.min.js"></script>
+<script src="peerjs.min.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
