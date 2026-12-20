@@ -1937,7 +1937,7 @@
   let installEvt = null;
   window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; });
   const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: fullscreen)').matches || navigator.standalone;
-  if (isStandalone()) $('btnInstall').classList.add('hidden');
+  if (isStandalone() || location.protocol === 'file:') $('btnInstall').classList.add('hidden');
   $('btnInstall').onclick = async () => {
     if (installEvt) { installEvt.prompt(); try { await installEvt.userChoice; } catch (e) { /* ignore */ } installEvt = null; return; }
     const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);

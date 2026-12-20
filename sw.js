@@ -1,5 +1,5 @@
 // Super Over Stars offline cache. Bump VERSION whenever game files change.
-const VERSION = 'sos-v3';
+const VERSION = 'sos-v4';
 const FILES = ['./', './index.html', './style.css', './game.js', './three.min.js', './peerjs.min.js',
   './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())); });
