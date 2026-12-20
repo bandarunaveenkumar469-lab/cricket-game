@@ -8,6 +8,12 @@ Double-click **index.html** (Chrome, Edge, Safari or Firefox). No install and no
 ## Grounds
 Pick from 6 grounds inspired by cricket cities around the world: Mumbai (night lights), London, Melbourne, Cape Town, Bridgetown (Barbados) and Dubai. Each one has its own sky, pitch, stands and scenery.
 
+## Install as an app (iPhone & Android)
+Open the game's web address on your phone, then:
+- **iPhone/iPad (Safari):** Share → **Add to Home Screen** → Add.
+- **Android (Chrome):** ⋮ menu → **Install app**.
+It then opens full screen from your home screen and works offline (online rooms need internet). The **📲 Install app** button in the menu shows these steps.
+
 ## Modes
 - **Bat & Chase** – chase the computer's target.
 - **Bowl & Defend** – pick type, line and length, stop the accuracy meter, and defend your total.
@@ -36,3 +42,5 @@ Online play needs internet. Players connect directly (WebRTC via PeerJS's free p
 The **📖 Rules** screen explains cricket basics, scoring, ways of getting out, formats (Test, ODI, T20) and fun facts.
 
 Files: `index.html`, `style.css`, `game.js`, `three.min.js` (Three.js r158, MIT licence, see THREE-LICENSE.txt) and `peerjs.min.js` (PeerJS 1.5.4, MIT licence).
+
+© 2026 Naveen Kumar Bandaru. All rights reserved.

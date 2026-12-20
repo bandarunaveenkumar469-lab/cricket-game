@@ -98,3 +98,55 @@ button.online:hover { background: linear-gradient(#42a5f5, #1e88e5); }
 .codeLbl { font-size: 12px; opacity: .7; margin-top: 6px; }
 #onCode { font-size: 40px; font-weight: 900; letter-spacing: 6px; color: #f5b301; -webkit-user-select: all; user-select: all; }
 #onStatus { font-size: 15px; min-height: 22px; }
+
+/* ---------- start screen, install, mobile ---------- */
+#splash { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; cursor: pointer;
+  background: radial-gradient(circle at 50% 40%, #1d6b2c 0%, #0b2a12 70%); text-align: center; }
+#splash.hidden { display: none; }
+.splashInner h1 { font-size: clamp(34px, 8vw, 64px); color: #f5b301; margin: 6px 0; text-shadow: 0 4px 0 #7a4b00; }
+.splashLogo { font-size: clamp(60px, 14vw, 110px); animation: bob 1.6s ease-in-out infinite; }
+.tap { margin-top: 26px; font-size: 22px; font-weight: bold; animation: pulse 1.2s ease-in-out infinite; }
+.copy { font-size: 13px; opacity: .8; margin-top: 18px; }
+#menu .copy { margin: 8px 0 0; font-size: 12px; }
+@keyframes bob { 0%,100% { transform: translateY(0) rotate(-8deg); } 50% { transform: translateY(-10px) rotate(8deg); } }
+@keyframes pulse { 0%,100% { opacity: .45; } 50% { opacity: 1; } }
+.steps { text-align: left; line-height: 1.7; margin: 6px auto; max-width: 420px; }
+.ico { display: inline-block; border: 1px solid #fff; border-radius: 4px; padding: 0 4px; font-size: 12px; }
+#rotateHint { display: none; position: fixed; left: 50%; top: 92px; transform: translateX(-50%); z-index: 15; pointer-events: none;
+  background: rgba(0,0,0,.6); padding: 6px 12px; border-radius: 10px; font-size: 13px; white-space: nowrap; }
+body.portrait #rotateHint { display: block; }
+body.portrait #menu:not(.hidden) ~ #rotateHint, body.portrait #splash:not(.hidden) ~ #rotateHint { display: none; }
+#scorebox { left: calc(14px + env(safe-area-inset-left)); top: calc(14px + env(safe-area-inset-top)); }
+#topButtons { right: calc(14px + env(safe-area-inset-right)); top: calc(14px + env(safe-area-inset-top)); }
+.controls { right: calc(14px + env(safe-area-inset-right)); bottom: calc(54px + env(safe-area-inset-bottom)); }
+#help { bottom: calc(14px + env(safe-area-inset-bottom)); }
+
+/* phones held sideways: short screens */
+@media (max-height: 500px) {
+  .panel { padding: 12px 16px; max-height: 96vh; }
+  .panel h1 { font-size: 26px; } .sub { margin: 2px 0 8px; font-size: 13px; }
+  .group { margin: 5px 0; } .gl { font-size: 11px; margin-bottom: 3px; }
+  .opts button, .tabs button { padding: 6px 10px; font-size: 13px; }
+  button.big { font-size: 16px; padding: 10px 18px; }
+  #scorebox { padding: 5px 10px; min-width: 130px; } #score { font-size: 24px; } #overs, #target { font-size: 12px; }
+  #thisOver span { min-width: 18px; height: 18px; line-height: 18px; font-size: 11px; }
+  #topButtons button { padding: 6px 10px; font-size: 12px; }
+  .controls { bottom: calc(36px + env(safe-area-inset-bottom)); padding: 6px; }
+  .controls button { padding: 7px 9px; font-size: 13px; }
+  .controls button.big, #btnSwing { font-size: 18px; padding: 12px 14px; }
+  #help { font-size: 11px; padding: 4px 10px; }
+  #bigMsg { font-size: 46px; } #bigMsg small { font-size: 18px; }
+  .controls .lbl { width: 44px; font-size: 11px; }
+  #meterWrap { margin: 4px 0; }
+}
+/* phones held upright */
+body.portrait .controls { left: 8px; right: 8px; }
+body.portrait #btnSwing { padding: 18px; font-size: 22px; }
+
+body.portrait #topButtons { top: calc(96px + env(safe-area-inset-top)); right: 8px; }
+body.portrait #topButtons button { padding: 6px 9px; font-size: 12px; }
+body.portrait #rotateHint { top: calc(140px + env(safe-area-inset-top)); }
+body.portrait #scorebox { left: 8px; right: 8px; }
+@media (max-height: 500px) {
+  #help { left: calc(10px + env(safe-area-inset-left)); transform: none; max-width: 42vw; text-align: left; }
+}

@@ -142,8 +142,9 @@
 
   // -------------------------------------------------------------------- scene
   const container = $('game');
-  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  const IS_MOBILE = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  const renderer = new THREE.WebGLRenderer({ antialias: !IS_MOBILE, preserveDrawingBuffer: false, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, IS_MOBILE ? 1.5 : 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -158,7 +159,7 @@
   const hemi = new THREE.HemisphereLight(0xdff2ff, 0x3a6b2a, 0.9); scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xfff4dd, 1.6);
   sun.position.set(30, 60, 20); sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.mapSize.set(IS_MOBILE ? 1024 : 2048, IS_MOBILE ? 1024 : 2048);
   Object.assign(sun.shadow.camera, { left: -70, right: 70, top: 70, bottom: -70, near: 1, far: 160 });
   sun.shadow.bias = -0.0005;
   scene.add(sun);
@@ -273,7 +274,7 @@
   const SEG = 36;
   const crowdGeo = new THREE.BoxGeometry(0.7, 0.9, 0.5);
   const crowdMat = new THREE.MeshLambertMaterial();
-  const perSeg = 120;
+  const perSeg = IS_MOBILE ? 70 : 120;
   const crowd = new THREE.InstancedMesh(crowdGeo, crowdMat, SEG * perSeg);
   const tmpM = new THREE.Matrix4(), tmpC = new THREE.Color();
   const crowdBase = [];
@@ -304,7 +305,7 @@
   let crowdJump = 0, crowdWave = 0, crowdDirty = false;
 
   // Waving flags held up in the stands
-  const FLAGS = 280;
+  const FLAGS = IS_MOBILE ? 140 : 280;
   const flagGeo = new THREE.PlaneGeometry(1.2, 0.75); flagGeo.translate(0.6, 0.2, 0);
   const flags = new THREE.InstancedMesh(flagGeo, new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), FLAGS);
   const stickGeo = new THREE.CylinderGeometry(0.03, 0.03, 1.4, 4); stickGeo.translate(0, -0.3, 0);
@@ -320,7 +321,7 @@
   const dummy = new THREE.Object3D();
 
   // Confetti for sixes and wins
-  const CONF = 1800;
+  const CONF = IS_MOBILE ? 900 : 1800;
   const confGeo = new THREE.BufferGeometry();
   const confPos = new Float32Array(CONF * 3), confCol = new Float32Array(CONF * 3), confVel = new Float32Array(CONF * 3);
   for (let i = 0; i < CONF; i++) { tmpC.setHex(pick(flagColors)); confCol.set([tmpC.r, tmpC.g, tmpC.b], i * 3); confPos[i * 3 + 1] = -50; }
@@ -1079,7 +1080,12 @@
   }
 
   function setPhase(p) { phase = p; phaseT = 0; }
-  function setHelp(html) { $('help').innerHTML = html; }
+  function setHelp(html) {
+    if (IS_MOBILE) html = html.replace(/Press <kbd>Space<\/kbd> \/ tap/g, 'Tap SWING or the screen')
+      .replace(/Hold <kbd>←<\/kbd>\/<kbd>→<\/kbd> to aim, <kbd>↑<\/kbd> to loft\./g, 'Use the buttons to aim and loft.')
+      .replace(/<kbd>Space<\/kbd> or /g, '').replace(/Press <kbd>Space<\/kbd> \/ /g, 'Press ').replace(/<kbd>Space<\/kbd> \/ /g, '');
+    $('help').innerHTML = html;
+  }
 
   let msgTimer = null;
   function bigMsg(text, sub, color) {
@@ -1782,10 +1788,20 @@
     if (!TEST) requestAnimationFrame(frame);
   }
 
-  window.addEventListener('resize', () => {
-    camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix();
-    renderer.setSize(window.innerWidth, window.innerHeight);
-  });
+  function onResize() {
+    const w = window.innerWidth, h = window.innerHeight;
+    camera.aspect = w / h;
+    camera.fov = w < h ? 72 : 50;                 // portrait phones see more of the field
+    camera.updateProjectionMatrix();
+    renderer.setSize(w, h);
+    document.body.classList.toggle('portrait', w < h);
+  }
+  window.addEventListener('resize', onResize);
+  window.addEventListener('orientationchange', () => setTimeout(onResize, 300));
+  onResize();
+  // stop iOS pinch / double-tap zoom while playing
+  document.addEventListener('gesturestart', (e) => e.preventDefault());
+  document.addEventListener('dblclick', (e) => e.preventDefault());
 
   // ------------------------------------------------------------- UI wiring
   function showBest() {
@@ -1910,6 +1926,35 @@
   });
   window.addEventListener('keyup', (e) => { keys[e.code] = false; });
   window.addEventListener('blur', () => { Object.keys(keys).forEach((k) => { keys[k] = false; }); });
+
+  // ------------------------------------------------------- splash & install
+  $('splash').addEventListener('click', () => {
+    audio();                                      // unlocks sound on iPhone
+    $('splash').classList.add('hidden');
+    if (ambGain) ambience(0.015);
+  });
+  if (TEST) $('splash').classList.add('hidden');
+  let installEvt = null;
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; });
+  const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: fullscreen)').matches || navigator.standalone;
+  if (isStandalone()) $('btnInstall').classList.add('hidden');
+  $('btnInstall').onclick = async () => {
+    if (installEvt) { installEvt.prompt(); try { await installEvt.userChoice; } catch (e) { /* ignore */ } installEvt = null; return; }
+    const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    $('installIos').classList.toggle('hidden', !ios);
+    $('installAndroid').classList.toggle('hidden', ios);
+    $('menu').classList.add('hidden'); $('install').classList.remove('hidden');
+  };
+  $('installBack').onclick = () => { $('install').classList.add('hidden'); $('menu').classList.remove('hidden'); };
+  $('btnFull').onclick = () => {
+    const el = document.documentElement;
+    if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen().then(() => { try { screen.orientation.lock('landscape'); } catch (e) { /* ignore */ } }).catch(() => {});
+    else if (document.exitFullscreen && document.fullscreenElement) document.exitFullscreen();
+  };
+  if (!document.documentElement.requestFullscreen) $('btnFull').classList.add('hidden');
+  if ('serviceWorker' in navigator && /^https?:/.test(location.protocol) && !TEST) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  }
 
   // -------------------------------------------------------------------- go
   syncMenu(); showBest(); resetPositions();

@@ -2,7 +2,17 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b2a12">
+<meta name="description" content="Super Over Stars – a free 3D cricket game for all ages. © Naveen Kumar Bandaru">
+<meta name="author" content="Naveen Kumar Bandaru">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Super Over Stars">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>Super Over Stars – 3D Cricket</title>
 <link rel="stylesheet" href="style.css">
 </head>
@@ -19,6 +29,7 @@
   </div>
   <div id="topButtons">
     <button id="btnRulesHud" title="Rules and info">📖 Rules</button>
+    <button id="btnFull" title="Full screen">⛶</button>
     <button id="btnPause" title="Pause">❚❚ Pause</button>
   </div>
   <div id="help"></div>
@@ -116,8 +127,10 @@
     <button id="btnPlay" class="big">▶ PLAY</button>
     <button id="btnOnline" class="big online">🌐 Play with friends</button>
     <button id="btnRules">📖 Rules &amp; Cricket Info</button>
+    <button id="btnInstall">📲 Install app</button>
   </div>
   <p class="best" id="bestScore"></p>
+  <p class="copy">© 2026 Naveen Kumar Bandaru. All rights reserved.</p>
 </div>
 
 <!-- Online rooms -->
@@ -265,6 +278,37 @@
   </div>
   <div class="menuBtns"><button id="btnCloseRules" class="big">✔ Got it</button></div>
 </div>
+
+<!-- Install help -->
+<div id="install" class="panel hidden">
+  <h2>📲 Install Super Over Stars</h2>
+  <div id="installIos">
+    <p><b>iPhone / iPad (Safari):</b></p>
+    <ol class="steps"><li>Tap the <b>Share</b> button <span class="ico">⬆︎</span> at the bottom of Safari.</li>
+      <li>Scroll down and tap <b>Add to Home Screen</b>.</li>
+      <li>Tap <b>Add</b>. The 🏏 icon appears on your home screen and opens full screen like an app.</li></ol>
+  </div>
+  <div id="installAndroid">
+    <p><b>Android (Chrome):</b></p>
+    <ol class="steps"><li>Tap the <b>⋮ menu</b> at the top right of Chrome.</li>
+      <li>Tap <b>Install app</b> (or <b>Add to Home screen</b>).</li>
+      <li>Tap <b>Install</b>. The game then opens from your home screen like any app.</li></ol>
+  </div>
+  <p class="src">On a computer, use Chrome or Edge: click the install icon in the address bar.</p>
+  <div class="menuBtns"><button id="installBack" class="big">⬅ Back</button></div>
+</div>
+
+<!-- Start screen -->
+<div id="splash">
+  <div class="splashInner">
+    <div class="splashLogo">🏏</div>
+    <h1>Super Over Stars</h1>
+    <p class="sub">3D Cricket for every age</p>
+    <p class="tap">Tap to start</p>
+    <p class="copy">© 2026 Naveen Kumar Bandaru. All rights reserved.</p>
+  </div>
+</div>
+<div id="rotateHint">🔄 Turn your phone sideways for the best view</div>
 
 <div id="loading">Loading stadium…</div>
 <script src="three.min.js"></script>

@@ -1,0 +1,16 @@
+{
+  "name": "Super Over Stars – 3D Cricket",
+  "short_name": "Super Over Stars",
+  "description": "A 3D cricket game for all ages. © Naveen Kumar Bandaru",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0b2a12",
+  "theme_color": "#0b2a12",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
