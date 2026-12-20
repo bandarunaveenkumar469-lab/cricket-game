@@ -5,6 +5,9 @@ An original 3D cricket game that runs in your web browser. Made for every age, f
 ## How to start
 Double-click **index.html** (Chrome, Edge, Safari or Firefox). No install and no internet needed.
 
+## Grounds
+Pick from 6 grounds inspired by cricket cities around the world: Mumbai (night lights), London, Melbourne, Cape Town, Bridgetown (Barbados) and Dubai. Each one has its own sky, pitch, stands and scenery.
+
 ## Modes
 - **Bat & Chase** – chase the computer's target.
 - **Bowl & Defend** – pick type, line and length, stop the accuracy meter, and defend your total.

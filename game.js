@@ -44,7 +44,7 @@
     return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
 
   // ---------------------------------------------------------------- settings
-  const settings = { mode: 'bat', diff: 'kids', overs: 2, wkts: 5, sound: 'on' };
+  const settings = { mode: 'bat', diff: 'kids', overs: 2, wkts: 5, sound: 'on', ground: 'mumbai' };
   try { Object.assign(settings, JSON.parse(localStorage.getItem('sos_settings') || '{}')); } catch (e) { /* ignore */ }
 
   // -------------------------------------------------------------------- sound
@@ -59,6 +59,19 @@
     const b = ctx.createBuffer(1, ctx.sampleRate * secs, ctx.sampleRate), d = b.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     return b;
+  }
+  let ambGain = null;
+  function ambience(level) {
+    const ctx = audio(); if (!ctx) return;
+    if (!ambGain) {
+      const n = ctx.createBufferSource(); n.buffer = noiseBuf(ctx, 4); n.loop = true;
+      const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 700; f.Q.value = 0.4;
+      const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = 0.15; lg.gain.value = 0.012;
+      ambGain = ctx.createGain(); ambGain.gain.value = 0;
+      lfo.connect(lg).connect(ambGain.gain);
+      n.connect(f).connect(ambGain).connect(ctx.destination); n.start(); lfo.start();
+    }
+    ambGain.gain.setTargetAtTime(level, ctx.currentTime, 0.5);
   }
   function sfx(kind, strength = 1) {
     const ctx = audio(); if (!ctx) return;
@@ -80,6 +93,46 @@
       const g = ctx.createGain(); g.gain.setValueAtTime(0.001, now);
       g.gain.linearRampToValueAtTime(0.35 * strength, now + 0.25); g.gain.exponentialRampToValueAtTime(0.001, now + dur);
       n.connect(f).connect(g).connect(ctx.destination); n.start(now);
+    } else if (kind === 'roar') {
+      // a crowd roar: filtered noise plus lots of "wooo" voices
+      const dur = 2.8 * Math.min(1.3, strength);
+      const n = ctx.createBufferSource(); n.buffer = noiseBuf(ctx, dur);
+      const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.setValueAtTime(600, now); f.frequency.linearRampToValueAtTime(1300, now + 0.5); f.Q.value = 0.5;
+      const g = ctx.createGain(); g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(0.55 * strength, now + 0.35); g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      n.connect(f).connect(g).connect(ctx.destination); n.start(now);
+      const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1400; lp.connect(ctx.destination);
+      for (let i = 0; i < 26; i++) {
+        const o = ctx.createOscillator(), vg = ctx.createGain(), lfo = ctx.createOscillator(), lg = ctx.createGain();
+        const base = rand(170, 560), st = now + Math.random() * 0.25, len = rand(1.0, dur * 0.9);
+        o.type = Math.random() < 0.5 ? 'sawtooth' : 'triangle';
+        o.frequency.setValueAtTime(base * 0.85, st); o.frequency.linearRampToValueAtTime(base * 1.12, st + 0.4); o.frequency.linearRampToValueAtTime(base * 0.9, st + len);
+        lfo.frequency.value = rand(4, 7); lg.gain.value = base * 0.03; lfo.connect(lg).connect(o.frequency);
+        vg.gain.setValueAtTime(0.0001, st); vg.gain.linearRampToValueAtTime(0.014 * strength, st + 0.25); vg.gain.exponentialRampToValueAtTime(0.0001, st + len);
+        o.connect(vg).connect(lp); o.start(st); o.stop(st + len + 0.05); lfo.start(st); lfo.stop(st + len + 0.05);
+      }
+    } else if (kind === 'applause') {
+      const dur = 2.6;
+      const b = ctx.createBuffer(1, ctx.sampleRate * dur, ctx.sampleRate), d = b.getChannelData(0);
+      const claps = Math.floor(160 * strength);
+      for (let c = 0; c < claps; c++) {
+        const at = Math.floor(Math.pow(Math.random(), 1.6) * (d.length - 2000)), amp = rand(0.3, 1);
+        for (let k = 0; k < 900; k++) d[at + k] += (Math.random() * 2 - 1) * amp * Math.exp(-k / 140);
+      }
+      const n = ctx.createBufferSource(); n.buffer = b;
+      const f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 900;
+      const g = ctx.createGain(); g.gain.setValueAtTime(0.32 * Math.min(1.2, strength), now); g.gain.linearRampToValueAtTime(0.001, now + dur);
+      n.connect(f).connect(g).connect(ctx.destination); n.start(now);
+    } else if (kind === 'drums') {
+      // festive dhol-style beat
+      const beats = [0, 0.22, 0.44, 0.55, 0.66, 0.88, 1.1, 1.21, 1.32, 1.54, 1.76, 1.87, 1.98];
+      beats.forEach((bt, i) => {
+        const st = now + bt, o = ctx.createOscillator(), g = ctx.createGain();
+        const low = i % 3 !== 1;
+        o.type = 'sine'; o.frequency.setValueAtTime(low ? 110 : 320, st); o.frequency.exponentialRampToValueAtTime(low ? 48 : 180, st + 0.15);
+        g.gain.setValueAtTime(low ? 0.45 : 0.2, st); g.gain.exponentialRampToValueAtTime(0.001, st + (low ? 0.28 : 0.1));
+        o.connect(g).connect(ctx.destination); o.start(st); o.stop(st + 0.3);
+      });
     } else if (kind === 'tick') {
       const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = 880;
       g.gain.setValueAtTime(0.12, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
@@ -102,7 +155,7 @@
   scene.fog = new THREE.Fog(0x9fd0f0, 140, 320);
   const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 600);
 
-  scene.add(new THREE.HemisphereLight(0xdff2ff, 0x3a6b2a, 0.9));
+  const hemi = new THREE.HemisphereLight(0xdff2ff, 0x3a6b2a, 0.9); scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xfff4dd, 1.6);
   sun.position.set(30, 60, 20); sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
@@ -247,15 +300,86 @@
     }
   }
   scene.add(crowd);
-  let crowdJump = 0;
-  function updateCrowd(t) {
-    if (crowdJump <= 0) return;
-    for (let i = 0; i < crowdBase.length; i++) {
-      const p = crowdBase[i];
-      tmpM.makeTranslation(p.x, p.y + Math.max(0, Math.sin(t * 14 + i)) * 0.35 * Math.min(1, crowdJump), p.z);
-      crowd.setMatrixAt(i, tmpM);
+  const crowdAng = crowdBase.map((p) => Math.atan2(p.x, p.z));
+  let crowdJump = 0, crowdWave = 0, crowdDirty = false;
+
+  // Waving flags held up in the stands
+  const FLAGS = 280;
+  const flagGeo = new THREE.PlaneGeometry(1.2, 0.75); flagGeo.translate(0.6, 0.2, 0);
+  const flags = new THREE.InstancedMesh(flagGeo, new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), FLAGS);
+  const stickGeo = new THREE.CylinderGeometry(0.03, 0.03, 1.4, 4); stickGeo.translate(0, -0.3, 0);
+  const sticks = new THREE.InstancedMesh(stickGeo, new THREE.MeshLambertMaterial({ color: 0x5d4037 }), FLAGS);
+  const flagData = [];
+  const flagColors = [0x1e63d6, 0xd63a2a, 0xf5b301, 0x2fbf4a, 0xffffff, 0xff7043, 0x8e24aa, 0x00bcd4, 0xff4081];
+  for (let i = 0; i < FLAGS; i++) {
+    const p = crowdBase[Math.floor(Math.random() * crowdBase.length)];
+    flagData.push({ x: p.x, y: p.y + 1.0, z: p.z, face: Math.atan2(-p.x, -p.z), ph: Math.random() * 6.28, sp: rand(2.5, 4) });
+    flags.setColorAt(i, tmpC.setHex(pick(flagColors)));
+  }
+  scene.add(flags); scene.add(sticks);
+  const dummy = new THREE.Object3D();
+
+  // Confetti for sixes and wins
+  const CONF = 1800;
+  const confGeo = new THREE.BufferGeometry();
+  const confPos = new Float32Array(CONF * 3), confCol = new Float32Array(CONF * 3), confVel = new Float32Array(CONF * 3);
+  for (let i = 0; i < CONF; i++) { tmpC.setHex(pick(flagColors)); confCol.set([tmpC.r, tmpC.g, tmpC.b], i * 3); confPos[i * 3 + 1] = -50; }
+  confGeo.setAttribute('position', new THREE.BufferAttribute(confPos, 3));
+  confGeo.setAttribute('color', new THREE.BufferAttribute(confCol, 3));
+  const confetti = new THREE.Points(confGeo, new THREE.PointsMaterial({ size: 0.55, vertexColors: true }));
+  confetti.frustumCulled = false; scene.add(confetti);
+  let confT = 0;
+  function burstConfetti() {
+    for (let i = 0; i < CONF; i++) {
+      const a = Math.random() * Math.PI * 2, r = rand(60, 90);
+      confPos.set([Math.sin(a) * r, rand(8, 18), Math.cos(a) * r], i * 3);
+      confVel.set([-Math.sin(a) * rand(2, 9), rand(6, 14), -Math.cos(a) * rand(2, 9)], i * 3);
     }
-    crowd.instanceMatrix.needsUpdate = true;
+    confT = 6;
+  }
+
+  function updateCrowd(t, dt) {
+    crowdJump = Math.max(0, crowdJump - dt); crowdWave = Math.max(0, crowdWave - dt);
+    const jumpA = Math.min(1, crowdJump), waveA = Math.min(1, crowdWave);
+    if (jumpA > 0 || waveA > 0 || crowdDirty) {
+      for (let i = 0; i < crowdBase.length; i++) {
+        const p = crowdBase[i];
+        let y = Math.max(0, Math.sin(t * 14 + i * 1.7)) * 0.5 * jumpA;
+        if (waveA > 0) y += Math.pow(Math.max(0, Math.cos(crowdAng[i] - t * 2.4)), 10) * 1.3 * waveA;
+        tmpM.makeTranslation(p.x, p.y + y, p.z); crowd.setMatrixAt(i, tmpM);
+      }
+      crowd.instanceMatrix.needsUpdate = true;
+      crowdDirty = jumpA > 0 || waveA > 0;
+    }
+    const excite = Math.max(jumpA, waveA);
+    for (let i = 0; i < FLAGS; i++) {
+      const f = flagData[i];
+      const lift = excite * 0.7 * Math.abs(Math.sin(t * 6 + f.ph));
+      dummy.position.set(f.x, f.y + lift, f.z);
+      dummy.rotation.set(0, f.face + Math.sin(t * (f.sp + 5 * excite) + f.ph) * (0.3 + 0.9 * excite), Math.sin(t * f.sp + f.ph) * (0.1 + 0.3 * excite));
+      dummy.updateMatrix(); flags.setMatrixAt(i, dummy.matrix); sticks.setMatrixAt(i, dummy.matrix);
+    }
+    flags.instanceMatrix.needsUpdate = true; sticks.instanceMatrix.needsUpdate = true;
+    if (confT > 0) {
+      confT -= dt;
+      for (let i = 0; i < CONF; i++) {
+        const k = i * 3;
+        confVel[k + 1] = Math.max(confVel[k + 1] - 9.8 * dt * 0.35, -2.2);
+        confVel[k] *= 0.995; confVel[k + 2] *= 0.995;
+        confPos[k] += (confVel[k] + Math.sin(t * 3 + i) * 0.8) * dt; confPos[k + 1] += confVel[k + 1] * dt; confPos[k + 2] += confVel[k + 2] * dt;
+      }
+      if (confT <= 0) for (let i = 0; i < CONF; i++) confPos[i * 3 + 1] = -50;
+      confGeo.attributes.position.needsUpdate = true;
+    }
+  }
+
+  // The crowd's reaction to each ball: sound + animation
+  function crowdReact(kind) {
+    if (kind === 'six') { sfx('roar', 1.35); sfx('applause', 1.2); sfx('drums'); crowdJump = 3.5; crowdWave = 5; burstConfetti(); }
+    else if (kind === 'four') { sfx('roar', 1.0); sfx('applause', 1.0); sfx('drums'); crowdJump = 3; }
+    else if (kind === 'out') { sfx('roar', 1.15); sfx('applause', 0.8); crowdJump = 2.8; }
+    else if (kind === 'runs') { sfx('applause', 0.35); }
+    else if (kind === 'win') { sfx('roar', 1.5); sfx('applause', 1.4); sfx('drums'); crowdJump = 5; crowdWave = 7; burstConfetti(); }
   }
 
   // Floodlights
@@ -268,6 +392,135 @@
     const lamp = new THREE.Mesh(new THREE.BoxGeometry(6, 4, 0.6), lampMat);
     lamp.position.set(Math.sin(a) * r, 41, Math.cos(a) * r); lamp.lookAt(0, 0, 0); scene.add(lamp);
   });
+
+
+  // ---------------------------------------------------------------- grounds
+  // Original, generic grounds inspired by famous cricket cities (no real stadium names or logos).
+  const GROUNDS = {
+    mumbai:    { label: '🌃 Mumbai, India', info: 'Night match under the floodlights, a buzzing city skyline and a dry, dusty pitch.',
+                 sky: 0x0b1633, fog: 0x0e1a3a, sun: 0xffffff, sunI: 1.25, sunPos: [10, 70, 10], hemi: [0x8fa3d9, 0x1d331d, 0.75],
+                 grass: ['#3a9338', '#46a544'], apron: 0x245a22, pitch: '#c9a46a', stand: 0x5d6b7e, roof: 0x9aa7b8, night: true, scenery: 'skyline' },
+    london:    { label: '🌳 London, England', info: 'A classic leafy ground on a soft spring afternoon. Green pitch, cream stands.',
+                 sky: 0xa9cde8, fog: 0xbcd7ea, sun: 0xfff1d6, sunI: 1.3, sunPos: [30, 50, 30], hemi: [0xe3f0ff, 0x3a6b2a, 0.95],
+                 grass: ['#3b9637', '#4cb146'], apron: 0x2f6b2c, pitch: '#bdb27a', stand: 0xd8d1bf, roof: 0x2f5a3a, scenery: 'trees' },
+    melbourne: { label: '🏟️ Melbourne, Australia', info: 'A giant bowl with towering stands and a deep blue summer sky.',
+                 sky: 0x4fa8f0, fog: 0x86c3f2, sun: 0xfff6e0, sunI: 1.7, sunPos: [25, 65, -15], hemi: [0xdff2ff, 0x3a6b2a, 0.9],
+                 grass: ['#47a444', '#58b955'], apron: 0x2f6b2c, pitch: '#d9c48b', stand: 0x56677d, roof: 0xe9eef3, scenery: 'bowl' },
+    capetown:  { label: '⛰️ Cape Town, South Africa', info: 'A flat-topped mountain towers behind the ground. Bouncy, fast pitch.',
+                 sky: 0x8cc8f5, fog: 0xa8d4f2, sun: 0xfff4dd, sunI: 1.6, sunPos: [-30, 60, 20], hemi: [0xdff2ff, 0x3a6b2a, 0.9],
+                 grass: ['#3f9a3a', '#4cad45'], apron: 0x2f6b2c, pitch: '#cdb27a', stand: 0x7d8796, roof: 0xe9eef3, scenery: 'mountain' },
+    barbados:  { label: '🌴 Bridgetown, Barbados', info: 'Palm trees, sea breeze and colourful stands by the turquoise sea.',
+                 sky: 0x62c4f7, fog: 0x8fd6f7, sun: 0xfffbe8, sunI: 1.8, sunPos: [20, 70, 30], hemi: [0xe6faff, 0x3f7a35, 0.95],
+                 grass: ['#46ad47', '#5ac459'], apron: 0x3a7d34, pitch: '#e2cc8e', stand: 0xf2b8c6, roof: 0x30b3a8, scenery: 'palms' },
+    dubai:     { label: '🏜️ Dubai, UAE', info: 'Desert sunset glow over sand dunes. A slow, spin-friendly pitch.',
+                 sky: 0xf2a86a, fog: 0xe9b483, sun: 0xffc58a, sunI: 1.75, sunPos: [50, 45, -30], hemi: [0xffe0bd, 0x6b7a3a, 1.05],
+                 grass: ['#4a9c45', '#58ad50'], apron: 0x6b6a3a, pitch: '#d8b77d', stand: 0xc9a77c, roof: 0xf1e4cf, scenery: 'dunes' }
+  };
+
+  const scenery = {};
+  function mk(geo, mat, x, y, z, parent) { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); parent.add(m); return m; }
+  (function buildScenery() {
+    // city skyline with lit windows
+    const sky = scenery.skyline = new THREE.Group();
+    const winTex = canvasTex(64, 128, (g, w, h) => {
+      g.fillStyle = '#141a2b'; g.fillRect(0, 0, w, h);
+      for (let y = 4; y < h; y += 8) for (let x = 4; x < w; x += 8) {
+        g.fillStyle = Math.random() < 0.55 ? `rgba(255,${200 + Math.random() * 50 | 0},120,${0.6 + Math.random() * 0.4})` : '#1d2438';
+        g.fillRect(x, y, 4, 5); }
+    });
+    for (let i = 0; i < 46; i++) {
+      const a = (i / 46) * Math.PI * 2 + Math.random() * 0.08, r = rand(125, 175), h = rand(22, 75), w = rand(8, 16);
+      const m = mk(new THREE.BoxGeometry(w, h, w), new THREE.MeshBasicMaterial({ map: winTex, fog: true }), Math.sin(a) * r, h / 2, Math.cos(a) * r, sky);
+      m.lookAt(0, h / 2, 0);
+    }
+    // leafy trees
+    const trees = scenery.trees = new THREE.Group();
+    const leaf = new THREE.MeshLambertMaterial({ color: 0x2f6e2a }), leaf2 = new THREE.MeshLambertMaterial({ color: 0x3f8a34 }), bark = new THREE.MeshLambertMaterial({ color: 0x5b4030 });
+    for (let i = 0; i < 70; i++) {
+      const a = Math.random() * Math.PI * 2, r = rand(100, 150), s = rand(6, 11);
+      mk(new THREE.CylinderGeometry(0.8, 1.1, s, 6), bark, Math.sin(a) * r, s / 2, Math.cos(a) * r, trees);
+      mk(new THREE.SphereGeometry(s * 0.75, 10, 8), Math.random() < 0.5 ? leaf : leaf2, Math.sin(a) * r, s * 1.25, Math.cos(a) * r, trees);
+    }
+    // giant bowl: extra upper tiers
+    const bowl = scenery.bowl = new THREE.Group();
+    const upMat = new THREE.MeshLambertMaterial({ color: 0x46566b });
+    const seatMat = new THREE.MeshLambertMaterial({ color: 0x9b2335 });
+    for (let s = 0; s < 40; s++) {
+      const a = (s / 40) * Math.PI * 2;
+      for (let t = 0; t < 4; t++) {
+        const r = 91 + t * 3.2, h = 12 + t * 4.5;
+        const m = mk(new THREE.BoxGeometry(2 * Math.PI * r / 40 + 0.3, h, 3), t % 2 ? seatMat : upMat, Math.sin(a) * r, h / 2, Math.cos(a) * r, bowl);
+        m.lookAt(0, h / 2, 0);
+      }
+    }
+    // flat-topped mountain
+    const mtn = scenery.mountain = new THREE.Group();
+    const rock = new THREE.MeshLambertMaterial({ color: 0x55604f }), rock2 = new THREE.MeshLambertMaterial({ color: 0x4b5646 });
+    const top = mk(new THREE.CylinderGeometry(55, 95, 70, 9), rock, 0, 35, -205, mtn); top.scale.set(2.6, 1, 0.8);
+    mk(new THREE.ConeGeometry(55, 85, 8), rock2, -230, 40, -200, mtn);
+    mk(new THREE.ConeGeometry(45, 60, 8), rock2, 230, 28, -210, mtn);
+    const cloud = mk(new THREE.BoxGeometry(260, 4, 40), new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 }), 0, 71, -205, mtn);
+    cloud.scale.set(1, 1, 1);
+    // palms and sea
+    const palms = scenery.palms = new THREE.Group();
+    const sea = mk(new THREE.RingGeometry(118, 600, 64), new THREE.MeshLambertMaterial({ color: 0x1fb6c9 }), 0, 0.05, 0, palms);
+    sea.rotation.x = -Math.PI / 2;
+    const trunk = new THREE.MeshLambertMaterial({ color: 0x8a6a45 }), frond = new THREE.MeshLambertMaterial({ color: 0x2e9a3c, side: THREE.DoubleSide });
+    for (let i = 0; i < 44; i++) {
+      const a = Math.random() * Math.PI * 2, r = rand(100, 114), h = rand(10, 16);
+      const g = new THREE.Group(); g.position.set(Math.sin(a) * r, 0, Math.cos(a) * r); g.rotation.z = rand(-0.15, 0.15); palms.add(g);
+      mk(new THREE.CylinderGeometry(0.35, 0.6, h, 6), trunk, 0, h / 2, 0, g);
+      for (let k = 0; k < 7; k++) {
+        const f = mk(new THREE.PlaneGeometry(6, 1.4), frond, 0, h, 0, g);
+        f.geometry.translate(3, 0, 0); f.rotation.set(0, (k / 7) * Math.PI * 2, -0.45);
+      }
+    }
+    // desert dunes
+    const dunes = scenery.dunes = new THREE.Group();
+    const sand = new THREE.MeshLambertMaterial({ color: 0xd9a865 }), sand2 = new THREE.MeshLambertMaterial({ color: 0xc8924f });
+    for (let i = 0; i < 30; i++) {
+      const a = Math.random() * Math.PI * 2, r = rand(150, 230), s = rand(25, 55);
+      const d = mk(new THREE.SphereGeometry(s, 14, 8), Math.random() < 0.5 ? sand : sand2, Math.sin(a) * r, -s * 0.55, Math.cos(a) * r, dunes);
+      d.scale.set(1.8, 0.7, 1);
+    }
+    Object.values(scenery).forEach((g) => { g.visible = false; scene.add(g); });
+  })();
+
+  // floodlight glows for night grounds
+  const glows = [];
+  [45, 135, 225, 315].forEach((deg) => {
+    const a = deg * Math.PI / 180, r = 94;
+    const gl = new THREE.Mesh(new THREE.SphereGeometry(5, 12, 10), new THREE.MeshBasicMaterial({ color: 0xfff6d0, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false }));
+    gl.position.set(Math.sin(a) * r, 41, Math.cos(a) * r); gl.visible = false; scene.add(gl); glows.push(gl);
+  });
+
+  function paintGrass(c1, c2) {
+    const c = grassTex.image, g = c.getContext('2d'), w = c.width, h = c.height;
+    for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? c1 : c2; g.fillRect(0, i * h / 8, w, h / 8); }
+    for (let i = 0; i < 9000; i++) { g.fillStyle = `rgba(${Math.random() < .5 ? '20,60,20' : '120,190,100'},0.12)`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
+    grassTex.needsUpdate = true;
+  }
+  function paintPitch(col) {
+    const c = pitchTex.image, g = c.getContext('2d'), w = c.width, h = c.height;
+    g.fillStyle = col; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 4000; i++) { g.fillStyle = `rgba(${Math.random() < .5 ? '150,120,70' : '240,225,170'},0.25)`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
+    g.fillStyle = 'rgba(120,95,50,.25)'; g.fillRect(w * 0.35, h * 0.1, w * 0.3, h * 0.8);
+    pitchTex.needsUpdate = true;
+  }
+  let currentGround = null;
+  function applyGround(id) {
+    const G = GROUNDS[id] || GROUNDS.london;
+    if (currentGround === id) return; currentGround = id;
+    scene.background.setHex(G.sky); scene.fog.color.setHex(G.fog);
+    sun.color.setHex(G.sun); sun.intensity = G.sunI; sun.position.set(...G.sunPos);
+    hemi.color.setHex(G.hemi[0]); hemi.groundColor.setHex(G.hemi[1]); hemi.intensity = G.hemi[2];
+    paintGrass(G.grass[0], G.grass[1]); paintPitch(G.pitch);
+    apron.material.color.setHex(G.apron);
+    standMat.color.setHex(G.stand); roofMat.color.setHex(G.roof);
+    Object.keys(scenery).forEach((k) => { scenery[k].visible = k === G.scenery; });
+    glows.forEach((g) => { g.visible = !!G.night; });
+    lampMat.color.setHex(G.night ? 0xffffff : 0xfffbe0);
+  }
 
   // ------------------------------------------------------------------ people
   // Articulated humans: hips > spine > chest > neck/head, shoulders > elbows > hands, hips > knees > ankles.
@@ -877,8 +1130,9 @@
     updateHUD();
     const playerGood = match.playerBats ? (!out && runs >= 4) : out;
     const playerBad = match.playerBats ? out : runs >= 4;
-    if (playerGood) { sfx('cheer'); crowdJump = 2.5; }
-    else if (playerBad) { sfx(match.playerBats ? 'groan' : 'cheer', 0.7); if (!match.playerBats) crowdJump = 1.5; }
+    crowdReact(out ? 'out' : runs === 6 ? 'six' : runs === 4 ? 'four' : runs > 0 ? 'runs' : 'dot');
+    if (playerBad && match.playerBats) sfx('groan', 0.5);
+    void playerGood;
     if (match.balls % 6 === 0 && !match.practice) setTimeout(() => { if (match && !match.over) bigMsg('Over!', `${match.runs}/${match.wkts} after ${match.balls / 6}`, '#ffd76a'); }, 1800);
     checkEnd();
   }
@@ -897,7 +1151,7 @@
       const r = onlineResult(m);
       $('resTitle').textContent = r.title; $('resText').textContent = r.text; $('resStats').innerHTML = r.stats;
       $('btnAgain').textContent = net.isHost ? '🔁 Rematch' : '🔁 Ask for rematch';
-      if (r.title.includes('You won')) { sfx('cheer', 1.2); crowdJump = 4; }
+      if (r.title.includes('You won')) crowdReact('win');
       $('result').classList.remove('hidden');
       return;
     }
@@ -920,7 +1174,7 @@
       const best = +(localStorage.getItem(key) || 0);
       if (m.runs > best) { localStorage.setItem(key, m.runs); $('resStats').innerHTML += '<br>⭐ New best score!'; }
     }
-    if (title.includes('won')) { sfx('cheer', 1.2); crowdJump = 4; }
+    if (title.includes('won')) crowdReact('win');
     $('result').classList.remove('hidden');
     showBest();
   }
@@ -1088,7 +1342,7 @@
 
   function update(dt, time) {
     updateWicket(strikerWicket, dt);
-    if (crowdJump > 0) { crowdJump -= dt; updateCrowd(time); if (crowdJump <= 0) { crowdJump = 0; updateCrowd(0); } }
+    updateCrowd(time, dt);
     if (!match || phase === 'menu') { menuCamera(time); updatePeople(dt, time); return; }
     phaseT += dt;
     const d = currentDiff();
@@ -1320,7 +1574,7 @@
       setState(umpire, 'sigOut');
       [bowler, keeper].concat(fielders).forEach((f, i) => { if (i < 4 || Math.random() < 0.5) setState(f, 'celebrate'); });
     }
-    if (fieldingTeamCheers) crowdJump = Math.max(crowdJump, 1.2);
+    void fieldingTeamCheers;
   }
 
   // ================================================================ online
@@ -1436,14 +1690,15 @@
 
   function hostStartMatch() {
     if (!net.connected) return;
-    const cfg = { diff: settings.diff, overs: +settings.overs, wkts: +settings.wkts, hostBats: Math.random() < 0.5,
+    const cfg = { diff: settings.diff, ground: settings.ground, overs: +settings.overs, wkts: +settings.wkts, hostBats: Math.random() < 0.5,
       hostName: net.myName, guestName: net.oppName };
     netSend({ t: 'start', cfg });
     startOnlineMatch(cfg);
   }
 
   function startOnlineMatch(cfg) {
-    audio();
+    audio(); ambience(0.05);
+    if (cfg.ground) applyGround(cfg.ground);
     ['menu', 'online', 'result', 'pause'].forEach((id) => $(id).classList.add('hidden'));
     $('hud').classList.remove('hidden');
     paused = false;
@@ -1543,11 +1798,14 @@
       grp.querySelectorAll('button').forEach((b) => b.classList.toggle('active', String(settings[key]) === b.dataset.v));
     });
     $('diffInfo').textContent = DIFF[settings.diff].info;
+    $('groundInfo').textContent = (GROUNDS[settings.ground] || GROUNDS.london).info;
+    applyGround(settings.ground);
   }
   document.querySelectorAll('#menu .opts').forEach((grp) => {
     grp.addEventListener('click', (e) => {
       const b = e.target.closest('button'); if (!b) return;
       settings[grp.dataset.opt] = b.dataset.v;
+      if (grp.dataset.opt === 'sound' && ambGain && actx) ambGain.gain.setTargetAtTime(b.dataset.v === 'on' ? 0.015 : 0, actx.currentTime, 0.1);
       localStorage.setItem('sos_settings', JSON.stringify(settings));
       syncMenu(); sfx('tick');
     });
@@ -1562,7 +1820,7 @@
   }));
 
   function play() {
-    audio();
+    audio(); ambience(0.05); applyGround(settings.ground);
     $('menu').classList.add('hidden'); $('result').classList.add('hidden');
     $('hud').classList.remove('hidden');
     paused = false;
@@ -1570,6 +1828,7 @@
     defaultCamera(true);
   }
   function toMenu() {
+    if (ambGain) ambience(0.015);
     phase = 'menu'; match = null; paused = false;
     ['hud', 'pause', 'result', 'online'].forEach((id) => $(id).classList.add('hidden'));
     $('menu').classList.remove('hidden');
@@ -1659,6 +1918,6 @@
   if (!TEST) requestAnimationFrame(frame);
 
   // small debug/test hook (?test stops the draw loop so a test can step the clock)
-  window.__sos = { get phase() { return phase; }, get phaseT() { return phaseT; }, get delivery() { return delivery; }, get match() { return match; }, play, settings, net, createRoom, joinRoom, hostStartMatch, camera, people, striker, bowler, setState, tryPlayerSwing, bowlPress,
+  window.__sos = { get phase() { return phase; }, get phaseT() { return phaseT; }, get delivery() { return delivery; }, get match() { return match; }, play, settings, net, crowdReact, applyGround, createRoom, joinRoom, hostStartMatch, camera, people, striker, bowler, setState, tryPlayerSwing, bowlPress,
     step(n, render) { for (let i = 0; i < n; i++) { const o = new Number(1 / 60); o.render = render && i === n - 1; frame(performance.now(), o); } } };
 })();
